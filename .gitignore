@@ -1,0 +1,30 @@
+# Locally installed runtimes and build intermediates
+.venv/
+.directml-*/
+__pycache__/
+*.py[cod]
+native/build/
+native/*.dll
+
+# Optional converted models ship in the Windows release
+models/*.onnx
+*.pt
+*.zip
+
+# Keep recordings, local settings, sessions and exports private
+.env*
+*.log
+*.csv
+*.result
+*.video
+*.mov
+*.mkv
+*.webm
+*.avi
+*.mp4
+!/practice[01].mp4
+!/rapid[01].mp4
+!/dense[01].mp4
+!/twin[01].mp4
+!/distant[01].mp4
+!/gaps0.mp4

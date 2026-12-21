@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>ArcScout · REBUILT 2026</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><div class="wrap top">
+<div class="brand"><svg width="39" height="35" viewBox="0 0 40 36" fill="none" aria-hidden="true"><path d="M3 31 17 6h6l14 25h-8L20 14 10 31Z" fill="currentColor"/><path d="M6 21Q23 -5 35 9" stroke="currentColor" stroke-width="2.5"/><circle cx="35" cy="9" r="4" fill="currentColor" stroke="#101416" stroke-width="1.5"/></svg>ArcScout</div>
+<nav><button data-nav="desk" class="active">Workspace</button><button data-nav="log">Shot log <span id="logN">0</span></button><button data-nav="score">Accuracy</button></nav>
+<div class="season">FRC <b>2026</b> <span>REBUILT</span></div>
+</div></header>
+<main class="wrap">
+<section class="title"><div><div class="eyebrow" id="source">VIDEO SCOUTING</div><h1 id="match">Match workspace</h1></div>
+<div class="actions"><button id="help" class="ghost">Quick guide</button><button id="reset" hidden class="ghost">Load demo</button><button id="import" class="bright"><b>＋</b> Open videos</button>
+<input id="files" hidden type="file" accept="video/*" multiple></div></section>
+<div id="notice" hidden role="alert"></div>
+<div class="syncbar" id="syncline" hidden><span id="syncstate" role="status"></span><button class="small" id="reloadMatch" hidden>Open shared match</button></div>
+<div id="desk">
+<section id="welcome" class="panel">
+ <div class="drop" id="drop"><svg width="78" height="66" viewBox="0 0 78 66" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V6h16m38 0h16v13M4 47v13h16m38 0h16V47"/><rect x="17" y="17" width="44" height="32" rx="5" stroke-width="2"/><path d="m34 26 12 7-12 7Z" fill="currentColor"/></svg>
+ <h2>Drop match videos here</h2><p>Choose up to four angles of the same match.</p>
+ <button class="bright" id="choose">Select videos</button><span class="muted">H.264 MP4 recommended &nbsp; · &nbsp; Processed locally</span></div>
+ <aside><div class="eyebrow">FIELD OVERLAY</div><h2>Line up each camera</h2><p>ArcScout looks for REBUILT AprilTags to locate the HUBs. You can also mark the field corners or outline a rim directly.</p><h3>High-rate shooting</h3><p>High BPS tracks overlapping flights at the original frame rate. For rapid volleys, use a clear 60 fps or faster side view.</p><button class="wide" id="trySample">Try a practice clip</button></aside>
+</section>
+<div class="grid" id="workspace" hidden>
+<section class="panel stage">
+<div class="bar"><div id="tabs"></div><button id="addCam" title="Add another view of this match">＋ Add view</button><button id="removeCam" title="Remove this view">Remove</button></div>
+<div class="screen"><div class="picture"><video id="film" preload="auto" muted playsinline></video><canvas id="overlay"></canvas></div></div>
+<div class="transport"><button id="play" aria-label="Play or pause">▶</button><span id="clock">0:00.00</span><div id="seekStack">
+ <input id="seek" type="range" min="0" max="1" step=".001" value="0" aria-label="Video position">
+ <div id="lossTicks" hidden role="group" aria-label="Robot tracking gaps on this timeline"></div>
+</div><span id="duration"></span><select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option></select></div>
+<section id="lossPanel" hidden aria-label="Review tracking gaps">
+ <div class="lossHead"><span id="lossCaption"></span><button id="gapCsv" title="Download gaps from all camera views">Export gaps</button></div>
+ <div class="lossControls">
+  <button id="gapPrev" aria-label="Previous tracking gap">‹</button>
+  <select id="gapChoice" aria-label="Jump to a team and tracking gap"></select>
+  <button id="gapNext" aria-label="Next tracking gap">›</button>
+  <button id="gapMark" hidden title="Mark this robot's bumper on the displayed frame">Mark here</button>
+ </div>
+ <div id="gapHint"></div>
+ <div id="gapTimes" hidden>
+  <button id="gapOnset" title="Go back to the first uncertain frame"></button>
+  <button id="gapReturn" title="Go to the first frame where tracking resumed"></button>
+ </div>
+</section>
+<div class="framebar">
+ <button id="backFrame" aria-label="Previous frame" title="Previous frame (left arrow)">◀│</button>
+ <button id="nextFrame" aria-label="Next frame" title="Next frame (right arrow)">│▶</button>
+ <select id="stepRate" aria-label="Frame step rate before analysis" title="Select source frame rate for frame stepping before analysis"></select>
+ <button id="zoom" aria-pressed="false">Zoom</button>
+ <button id="zoomMore" hidden title="Change zoom around the chosen point">6×</button>
+ <button id="frameShot" hidden aria-pressed="false" title="Fit the selected flight and shooter in the video">Frame shot</button>
+ <button id="preview" title="Find FUEL in this frame">Check FUEL</button>
+</div>
+<div id="drawHint" hidden role="status"></div>
+<div id="flightPanel" hidden>
+ <div class="flightSummary"><div><strong id="flightTitle"></strong><div id="flightNote"></div></div><button id="unfocus" aria-label="Show all flights">Show all</button></div>
+ <div class="flightActions">
+  <button id="prevShot" aria-label="Previous shot">‹</button><button id="atLaunch">Launch</button><button id="atEnd">Last seen</button><button id="editFlight">Edit</button><button id="nextShot" aria-label="Next shot">›</button>
+ </div>
+</div>
+<div class="bar lower"><label><input type="checkbox" id="show" checked> Overlay</label>
+ <label class="cyan"><input type="checkbox" id="showFuel" checked> FUEL</label>
+ <label id="otherLabel" hidden title="Include other visible balls, including piles and floor FUEL"><input type="checkbox" id="otherFuel" checked> Other FUEL</label>
+ <label class="gold"><input type="checkbox" id="paths" checked> Shots</label>
+ <span id="fuelCount" title="Cyan rings show flight candidates. Faint rings show other visible balls. Gold trails show accepted launches."></span></div>
+<div class="filemeta" id="meta"></div>
+</section>
+<section class="panel control"><div id="setup"></div>
+<div id="process"><div class="between"><label for="mode">Processing</label><select id="mode"><option value="fast">Fast</option><option value="rapid" selected>High BPS</option><option value="balanced">Balanced</option><option value="detail">Detail</option></select></div>
+<button id="run" class="bright">Analyze match</button><button class="wide" id="shareSetup" hidden>Share setup with other device</button></div>
+<div hidden id="running"><div class="between"><strong id="progressText">Analyzing</strong><span id="percent"></span></div><progress max="1" value="0"></progress><button id="cancel">Cancel analysis</button></div>
+</section></div>
+<section class="panel summary" id="breakdown" hidden><div class="bar"><h2>Robot breakdown</h2><span id="timing"></span><button id="csv" disabled>Export CSV</button></div><div id="stats"></div></section>
+</div>
+<section class="panel page" id="log" hidden><div class="bar"><h2>Shot log</h2><select id="filter" aria-label="Filter by robot"></select><label><input id="flagged" type="checkbox"> Needs review</label><button id="eventsCsv">Export shots</button></div><div id="entries"></div></section>
+<section class="panel page" id="score" hidden><h2>Check detection accuracy</h2><p>Compare the original analysis with independent, hand-labeled shots. Each prediction can match one launch from the same team within the selected time tolerance. Corrections stay out of the test.</p>
+<div class="validation"><div><h3>Reference shots</h3><label class="range">Timing tolerance <select id="tolerance"><option value=".034">34 ms · High BPS</option><option value=".067">67 ms</option><option value=".2">200 ms</option></select></label><p>Paste a CSV with one row per shot, including misses. Time is in seconds from the synchronized start. Use <b>made</b>, <b>miss</b> or <b>unknown</b>. Include every tracked team. Unknown labels allow an attempts-only test.</p>
+<textarea id="truth" rows="10" placeholder="team,time,result&#10;1234,1.23,made&#10;5678,4.56,miss"></textarea>
+<div class="actions"><button id="rawCsv" disabled>Export predictions</button><button id="openTruth">Import CSV</button><input hidden type="file" accept=".csv,.txt" id="refFile"><button class="bright" id="check">Compare</button></div></div><div id="metrics"></div></div>
+</section>
+<footer><span>ArcScout &nbsp;/&nbsp; Local video analysis</span><span>HUB entries are visual estimates. Official scoring uses field sensors.</span></footer>
+</main>
+<dialog id="dialog"><div class="bar"><h2 id="dialogTitle"></h2><button id="close" aria-label="Close">✕</button></div><div id="body"></div></dialog>
+<script src="app.js"></script><script src="tools.js"></script><script src="review.js"></script><script src="timeline.js"></script><script src="share.js"></script></body></html>
+
