@@ -148,7 +148,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(solve(a['layout'],a['w'],a['h'],points=a['points'],left=a['left']))
             if item=='suggest' and 0<size<8000000:
                 roster=parse_roster(json.loads(self.headers.get('X-Arc-Roster','{}')))
-                return self.reply(suggestions(self.rfile.read(size),roster))
+                with_banner=self.headers.get('X-Arc-Scoreboard')=='1'
+                return self.reply(suggestions(self.rfile.read(size),roster,with_banner=with_banner))
             if item=='fuel' and 0<size<18000000:
                 cfg=json.loads(self.headers.get('X-Arc-Settings','{}'))
                 cfg.update(start=0,length=10,robots=[])

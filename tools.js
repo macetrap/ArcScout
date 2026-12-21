@@ -197,7 +197,7 @@ function bindTools(){
  })
 }
 function rosterForm(){
- const currentRoster=conf().roster||cams.find(o=>o.config.roster)?.config.roster||{};
+ const currentRoster=conf().roster||cams.find(o=>o.config.roster)?.config.roster||view().banner||{};
  modal('Match roster','<form id="rosterForm"><p>Optional. Enter up to three team numbers per alliance, separated by spaces or commas. The same roster helps read bumpers in every view. Leave both blank to clear it.</p>'+
  ['red','blue'].map(side=>'<label>'+dot(side)+(side==='red'?'Red':'Blue')+'<input type="text" id="roster-'+side+'" maxlength="32" autocomplete="off"></label>').join('')+
  '<p id="issue" class="warn"></p><button class="bright">Save &amp; find bumpers</button></form>');
@@ -214,7 +214,10 @@ function rosterForm(){
      }
      a[side]=items
    }
-   for(const o of cams)o.config.roster=used.size?a:undefined;
+   for(const o of cams){
+     o.config.roster=used.size?a:undefined;
+     o.banner=null;o.skipBanner=!used.size;o.reading=false
+   }
    guesses=[];$('dialog').close();render();suggest()
  }
 }

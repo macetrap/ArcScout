@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id), v=$('film'), can=$('overlay'), c=can.getContext('2d');
-let guesses=[];
+let guesses=[],bumperTargets=[],pressedBumper=null;
 let focusedShot=null;
 let cams=[],current=0,demo=false,busy=false,output=null,events=[],mark=null,drag=null,truth=[],cancelled=false;
 const view=()=>cams[current],conf=()=>view().config, time=()=>v.currentTime-conf().start;
@@ -17,7 +17,7 @@ $('help').onclick=()=>modal('Scouting a match',`<ol>
 <li><b>Open videos.</b> Choose one to four fixed angles of the same match. H.264 MP4 works best. For rapid volleys, aim for 60 fps or more. Split camera cuts and crop broadcast mosaics before import.</li>
 <li><b>Sync the start.</b> Pause each view on the same instant just before shooting. Select Set start here. Use the frame buttons to refine the timing.</li>
 <li><b>Check the overlay.</b> Scan field uses AprilTags and can fall back to field landmarks. Verify the HUB openings. Use Four corners for a full field or draw the clear upper opening for a partial view. Each HUB helps set the size of distant FUEL. Use Check FUEL to inspect a paused frame. To set a size manually, zoom in up to 10× and outline a ball.</li>
-<li><b>Confirm teams.</b> Set roster can help read numbers. Verify suggestions or use Add robot to draw a colored bumper. For a robot entering late, pause on its first clear frame before adding it. Use matching numbers across all views.</li>
+<li><b>Confirm teams.</b> Find bumpers can read all six team numbers from a full-width broadcast banner. Check the suggested roster and bumper boxes. Use Review roster to correct the numbers or Set roster to enter them manually. For a robot entering late, pause on its first clear frame and use Add robot.</li>
 <li><b>Analyze.</b> High BPS follows every decoded frame. Detail runs the primary detector on every frame even on CPU. Fast and Balanced sample less often. Your PC processes the video. In phone mode, Share setup lets you switch devices.</li>
 <li><b>Review.</b> Bright cyan rings show flight candidates. Other FUEL shows nearby or stationary balls in faint rings. Tap a gold trail or a time in the shot log to replay one flight. Use Launch and Last seen to check both ends. Check other shooters lets you revisit flights excluded from this view. Export before changing a track, analyzing again or closing the PC session.</li>
 <li><b>Check tracking gaps.</b> Tap an amber marker below the scrubber. Jump to the start or the first recovered frame. To restart the track, pause on a clear view of the selected bumper, tap Mark here, outline it and analyze again.</li>
@@ -121,14 +121,14 @@ function overlayLabels(W,H,screen,unit){
  const y0=Math.max(0,(viewport.top-screen.top)*unit),y1=Math.min(H,(viewport.bottom-screen.top)*unit);
  const px=Math.max(5.5,unit*Math.min(13,Math.max(10,screen.width*.014)));
  const gap=.32*px;
- function add(b,color,text,hub=false){
+ function add(b,color,text,hub=false,guess=null){
   const [x,y,w,h]=[b[0]*W,b[1]*H,b[2]*W,b[3]*H];
   if(x+w<x0||y+h<y0||x>x1||y>y1)return;
-  taken.push([x,y,w,h]);pending.push({x,y,w,h,color,text,hub})
+  taken.push([x,y,w,h]);pending.push({x,y,w,h,color,text,hub,guess})
  }
  function draw(){
   c.save();c.font='bold '+px+'px Segoe UI, sans-serif';
-  for(const {x,y,w,h,color,text,hub} of pending){
+  for(const {x,y,w,h,color,text,hub,guess} of pending){
    const a=c.measureText(text).width+.86*px,b=1.48*px;
    const mx=x+w/2,my=y+h/2,mid=mx-a/2;
    const up=y-b-gap,down=y+h+gap,left=x-a-gap,right=x+w+gap;
@@ -150,6 +150,7 @@ function overlayLabels(W,H,screen,unit){
     if(loss<W&&u===l&&v===top)break
    }
    const [l,top]=best;
+   if(guess)bumperTargets.push({guess,label:[l,top,a,b],bumper:[x,y,w,h]});
    taken.push([l,top,a,b]);
    const tx=Math.min(l+a,Math.max(l,mx)),ty=Math.min(top+b,Math.max(top,my));
    c.beginPath();c.moveTo(Math.min(x+w,Math.max(x,tx)),Math.min(y+h,Math.max(y,ty)));c.lineTo(tx,ty);
@@ -162,6 +163,7 @@ function overlayLabels(W,H,screen,unit){
  return {add,draw}
 }
 function paint(){
+ bumperTargets=[];
  if(!cams.length)return;
  const W=can.width,H=can.height,t=time(),data=output?.views[current];
  const screen=can.getBoundingClientRect(),unit=W/(screen.width||W);
@@ -171,13 +173,13 @@ function paint(){
  updateGapTime(t);
  c.clearRect(0,0,W,H);
  if(!$('show').checked&&!mark){$('fuelCount').textContent='';return}
- function box(b,side,text,fade=false,hub=false,outline=true){
+ function box(b,side,text,fade=false,hub=false,outline=true,guess=null){
    let [x,y,w,h]=[b[0]*W,b[1]*H,b[2]*W,b[3]*H],color=side==='red'?'#ff757f':side==='blue'?'#79baff':'#c4fa68';
    c.save();c.lineWidth=2.6*s;c.strokeStyle=color;
    if(fade)c.setLineDash([6*s,6*s]);
    if(outline)c.strokeRect(x,y,w,h);
    c.restore();
-   if(side!=='draw')labels.add(b,color,text,hub)
+   if(side!=='draw')labels.add(b,color,text,hub,guess)
  }
  if(mark?.type==='sample'){
    $('fuelCount').textContent='';
@@ -199,7 +201,7 @@ function paint(){
      if(q>0)box([x-w/2,y-h/2,w,h],r.side,r.team+(q<.36?' ?':'')+(rate||w*screen.width>=58?' · '+rate+' BPS':''),q<.36);
    }else if(Math.abs(t-(r.first||0))<.12)box(r.box,r.side,r.team)
  }
- if(!output&&!mark&&Math.abs(t)<.12)guesses.forEach((g,i)=>box(g.box,g.side,'#'+(i+1)+(g.team?' · '+g.team+'?':''),true));
+ if(!output&&!mark&&Math.abs(t)<.12)guesses.forEach((g,i)=>box(g.box,g.side,'#'+(i+1)+(g.team?' · '+g.team+'?':''),true,false,true,g));
  labels.draw();
  if(data&&$('paths').checked&&!focusedShot)for(const e of activeFlights){
    if(t+.0006<e.time)break;
@@ -221,8 +223,20 @@ function rect(a,b){return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(a[0]
 function begin(obj){guesses=[];v.pause();if(!onThisFrame(obj)&&Math.abs(time()-(obj.first||0))>.0001)v.currentTime=conf().start+(obj.first||0);mark=obj;$('show').checked=true;render();
  if(matchMedia('(pointer:coarse), (max-width:850px)').matches)can.closest('.screen').scrollIntoView({block:'center',behavior:'smooth'})
 }
+// Use the actual label positions after overlap avoidance and zoom. Wait for
+// pointer-up so a vertical swipe on the phone never confirms a suggestion.
+function bumperAt(e){
+ if(!bumperTargets.length||!v.paused||v.seeking||mark||busy||output||Math.abs(time())>=.12)return;
+ const [u,vv]=coord(e),x=u*can.width,y=vv*can.height;
+ const hit=([a,b,w,h])=>x>=a&&x<=a+w&&y>=b&&y<=b+h;
+ const target=bumperTargets.find(t=>hit(t.label))||bumperTargets.find(t=>hit(t.bumper));
+ if(target&&guesses.includes(target.guess))return target.guess
+}
+if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(cams.length&&v.videoWidth)paint()}).observe(can);
 can.onpointerdown=e=>{
+ pressedBumper=null;
  if(zoomPicking){zoomAt(coord(e));return}
+ if(!mark&&!output){pressedBumper=bumperAt(e);return}
  if(!mark&&output&&!drag&&!v.seeking&&$('show').checked&&$('paths').checked){pickFlight(coord(e));return}
  if(!mark||drag||v.readyState<2||v.seeking)return;
  v.pause();
@@ -231,8 +245,13 @@ can.onpointerdown=e=>{
  can.setPointerCapture(e.pointerId);drag={a:coord(e),b:coord(e),pointer:e.pointerId}
 };
 can.onpointermove=e=>{if(drag){drag.b=coord(e);paint()}};
-can.onpointercancel=()=>{drag=null;paint()};
+can.onpointercancel=()=>{pressedBumper=null;drag=null;paint()};
 can.onpointerup=e=>{
+ if(pressedBumper){
+   const guess=pressedBumper;pressedBumper=null;
+   if(guess===bumperAt(e))robotForm(undefined,guess);
+   return
+ }
  if(!drag||!mark||e.pointerId!==drag.pointer)return;
  const box=rect(drag.a,coord(e));drag=null;
  if(mark.type==='sample'){takeSample(box);return}
@@ -243,26 +262,47 @@ can.onpointerup=e=>{
  mark=null;message();render()
 };
 async function firstLook(o){
+ const stamp=o.config.start;
  await scanFrame();
- if(o===view()&&!o.config.robots.length&&!demo&&!output&&!mark&&!busy&&v.paused&&!v.seeking&&Math.abs(time())<.015&&!$('dialog').open)await suggest(true)
+ if(o===view()&&o.config.start===stamp&&!o.config.robots.length&&!demo&&!output&&!mark&&!busy&&v.paused&&!v.seeking&&Math.abs(time())<.015&&!$('dialog').open)await suggest(true)
 }
 async function suggest(automatic=false){
- const source=view(),stamp=conf().start;
+ const source=view(),stamp=conf().start,request=Symbol();
+ if(source.reading)return;
  try{
-  if(source.reading)return;
-  source.reading=true;render();
+  source.reading=request;render();
   message();v.pause();$('show').checked=true;
   if(Math.abs(time())>.005||v.seeking)await new Promise(resolve=>{v.addEventListener('seeked',resolve,{once:true});v.currentTime=conf().start});
+  if(source!==view()||source.reading!==request)return;
   const cv=document.createElement('canvas');cv.width=Math.min(v.videoWidth,2400);cv.height=Math.round(cv.width*v.videoHeight/v.videoWidth);
   cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
   const img=await new Promise(resolve=>cv.toBlob(resolve,'image/jpeg',.95));
-  const found=await post('suggest',img,{'X-Arc-Roster':JSON.stringify(source.config.roster||{})});
-  if(source!==view()||output||busy||mark||Math.abs(time())>.04||!v.paused||source.config.start!==stamp)return;
+  const info=await post('suggest',img,{'X-Arc-Roster':JSON.stringify(source.config.roster||{}),
+    'X-Arc-Scoreboard':source.skipBanner?'0':'1'});
+  if(source!==view()||source.reading!==request||output||busy||mark||Math.abs(time())>.04||!v.paused||source.config.start!==stamp)return;
+  source.banner=info.roster||null;
+  const found=Array.isArray(info)?info:info.bumpers;
   guesses=found.filter(g=>!conf().robots.some(r=>Math.abs(r.box[0]-g.box[0])<g.box[2]*.4&&Math.abs(r.box[1]-g.box[1])<g.box[3]));
   if(!guesses.length&&!automatic)message('No additional bumpers found. Use Add robot to mark a strip by hand.');
   render()
  }catch(e){if(!automatic&&source===view())message('Could not read the start frame. Pause on a clear view or mark a bumper manually.')}
- finally{source.reading=false;if(source===view())render()}
+ finally{if(source.reading===request){source.reading=false;if(source===view())render()}}
+}
+
+function readyBumpers(){
+ const roster=conf().roster||view().banner;
+ if(!roster)return [];
+ return guesses.filter(g=>g.team&&g.reader==='roster'&&g.readScore>=.94&&
+   roster[g.side]?.includes(g.team)&&!conf().robots.some(r=>r.team===g.team)&&
+   !teams().some(r=>r.team===g.team&&r.side!==g.side)).slice(0,6-conf().robots.length)
+}
+
+function addSuggested(){
+ const selected=readyBumpers();
+ for(const {team,side,box} of selected)conf().robots.push({team,side,box});
+ guesses=guesses.filter(g=>!selected.includes(g));
+ if(conf().robots.length>=6)guesses=[];
+ render()
 }
 function robotForm(i,guess){
  v.pause();
@@ -317,8 +357,17 @@ function render(){
    html+='<div class="between"><div class="sub">Robots &nbsp; '+a.robots.length+' / 6</div></div>';
    html+=a.robots.map((r,i)=>'<div class="line">'+dot(r.side)+'<b>'+r.team+'</b><span class="muted">'+(r.side==='red'?'Red':'Blue')+(r.first?' · '+fmt(r.first):'')+'</span><button class="minor" data-edit="'+i+'">Edit</button></div>').join('');
    if(!demo&&!mark&&a.robots.length<6){
-    html+='<div class="pair register"><button id="suggest" '+(view().reading?'disabled':'')+'>'+(view().reading?'Reading…':'Find bumpers')+'</button><button id="roster" '+(view().reading?'disabled':'')+'>'+(a.roster?'Edit roster':'Set roster')+'</button></div>';
-    if(guesses.length)html+='<p>Select a box and verify the team. A question mark shows a suggested number.</p><div class="actions" style="flex-wrap:wrap">'+guesses.map((g,i)=>'<button class="small" data-guess="'+i+'">'+dot(g.side)+'#'+(i+1)+(g.team?' · '+g.team+'?':'')+'</button>').join('')+'<button class="minor" id="clearG">Hide</button></div>';
+    const banner=view().banner;
+    const rosterLabel=a.roster?'Edit roster':banner?'Review roster':'Set roster';
+    html+='<div class="pair register"><button id="suggest" '+(view().reading?'disabled':'')+'>'+(view().reading?'Reading…':'Find bumpers')+'</button><button id="roster" '+(view().reading?'disabled':'')+'>'+rosterLabel+'</button></div>';
+    if(banner&&!a.roster){
+     html+='<div class="note" id="bannerRoster">From scoreboard'+['red','blue'].map(side=>
+      '<div class="line">'+dot(side)+escapeText(banner[side].join(' · '))+'</div>').join('')+'</div>'
+    }
+    const suggested=readyBumpers();
+    if(suggested.length>1)html+='<button class="wide small" id="addSuggested">Add '+suggested.length+' matched bumpers</button>'+
+      '<div class="note">'+suggested.map(g=>dot(g.side)+g.team).join(' &nbsp; ')+'</div>';
+    if(guesses.length)html+='<p>Tap a dashed box, its label or a button below. Check the number and alliance before accepting.</p><div class="actions" style="flex-wrap:wrap">'+guesses.map((g,i)=>'<button class="small" data-guess="'+i+'">'+dot(g.side)+'#'+(i+1)+(g.team?' · '+g.team+'?':'')+'</button>').join('')+'<button class="minor" id="clearG">Hide</button></div>';
    }
    if(a.robots.length<6)html+='<button id="addRobot" class="wide">＋ Add robot</button>';
    if(!cams.every(valid))html+='<div class="note">Finish setup for '+cams.map((o,i)=>valid(o)?'':'View '+(i+1)).filter(Boolean).join(', ')+'.</div>';
@@ -328,11 +377,17 @@ function render(){
  $('process').hidden=busy;$('running').hidden=!busy;
  const fitting=cams.some(o=>o.scanning==='corners');
  $('run').disabled=!cams.every(valid)||!!mark||fitting;$('run').textContent=fitting?'Aligning field…':output?'Analyze again':'Analyze match';
- if($('sync'))$('sync').onclick=()=>{if(a.robots.length&&!confirm('Changing the start clears this view’s bumper positions. Continue?'))return;v.pause();a.start=v.currentTime;guesses=[];a.robots=[];mark=null;clearFit(view());view().manual={};a.hubs={};view().req=null;view().scanning=false;render();scanFrame()};
+ if($('sync'))$('sync').onclick=()=>{
+   if(a.robots.length&&!confirm('Changing the start clears this view’s bumper positions. Continue?'))return;
+   v.pause();a.start=v.currentTime;guesses=[];a.robots=[];mark=null;
+   const o=view();clearFit(o);o.manual={};a.hubs={};o.req=null;o.scanning=false;
+   o.banner=null;o.reading=false;render();firstLook(o)
+ };
  if($('jumpStart'))$('jumpStart').onclick=()=>v.currentTime=a.start;
  if($('length'))$('length').onchange=()=>{a.length=Math.min(14400,Math.max(1,+$('length').value));$('length').value=a.length};
  if($('unmark'))$('unmark').onclick=()=>{mark=null;render()};
  if($('suggest'))$('suggest').onclick=()=>suggest();
+ if($('addSuggested'))$('addSuggested').onclick=addSuggested;
  if($('clearG'))$('clearG').onclick=()=>{guesses=[];render()};
  document.querySelectorAll('[data-guess]').forEach(b=>b.onclick=()=>robotForm(undefined,guesses[+b.dataset.guess]));
  if($('addRobot'))$('addRobot').onclick=()=>robotForm();

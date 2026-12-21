@@ -24,6 +24,10 @@ In 11 short development clips the app matched **248 of 279 apparent launches** a
 | Rochester, 2053 | 38 | 39 | 38 | 98.7% |
 | Rochester, 1405 | 14 | 14 | 17 | 90.3% |
 
+**Starting from automatic suggestions.** A separate test used the same 11 clips and selected the suggestion matching the known target team, with no hand-drawn starting boxes. The app suggested the target in **9 of 11** clips. It matched **215 of 238** apparent launches in those nine, with 236 predictions and **90.7% launch F1**. The second 424 clip and the 3173 clip still needed manual setup. Counting all 41 releases from those two clips as missed reduces recall to **77.1%** and F1 to **83.5%**. The test used known starts and selected one team per clip. It does not measure unattended six-robot performance. A shadowed bumper on 424 in the first burst matched only one launch before using the full robot outline and nine afterward.
+
+**Scoreboard reader.** All six suggested numbers agreed with the visible roster on five Rochester lineups at each of four frame widths (1920, 1280, 960 and 768 pixels). Five crops with the banner removed, six generated clips and the Michigan clip produced no roster. These checks repeat one broadcast design. Other graphics, crops and camera angles may require manual entry. The scoreboard helps identify teams. It supplies no shot counts.
+
 **Individual outcomes remain under-tested.** Only nine outcomes were labeled across these clips, including five apparent entries for 3173. The app matched four of those five as made. Scouting a full match still requires reviewing close calls and unknowns.
 
 **Distant FUEL and field landmarks.** Seven of the same clips were re-encoded at each of two smaller widths. All 14 views had zero decoded tags at setup. The landmark model located the target opening in all 14. Launch F1 was 93.1% at 768 pixels wide and 87.8% at 512 pixels wide. The most difficult 512-pixel example scored 59.3% for team 1405. These repeated clips describe sensitivity to scale and compression.

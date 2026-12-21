@@ -11,7 +11,8 @@ from observations import BackgroundFuel,Samples
 from attribution import Neighbors
 from activity import Activity
 from reacquire import Rediscovery,lettering,compatible
-from recognition import locate
+from recognition import locate, parse_roster
+from scoreboard import read_roster
 from fuelpreview import preview_fuel
 
 cv.setNumThreads(2)
@@ -36,12 +37,21 @@ def crop(im,x,y,w,h):
     H,W=im.shape[:2]
     return im[clamp(round(y-h/2),0,H):clamp(round(y+h/2),0,H),clamp(round(x-w/2),0,W):clamp(round(x+w/2),0,W)]
 
-def suggestions(jpeg,roster=None):
+def suggestions(jpeg,roster=None,*,with_banner=False):
     """Find likely bumper strips at the chosen start frame. Team assignment stays explicit."""
     frame=cv.imdecode(np.frombuffer(jpeg,dtype=np.uint8),cv.IMREAD_COLOR)
     if frame is None: raise ValueError("Wait for the video to finish seeking.")
     h,w=frame.shape[:2]
     hsv=cv.cvtColor(frame,cv.COLOR_BGR2HSV)
+    detected=None
+    if with_banner and not roster:
+        try:
+            detected=read_roster(frame)
+            if detected:
+                roster=parse_roster(detected)
+        except Exception as exc:
+            print('Scoreboard reader unavailable:',type(exc).__name__)
+            detected=None
     try:found=locate(frame,roster or {},mask_for)
     except Exception as exc:
         print('Using bumper colors:',type(exc).__name__)
@@ -64,6 +74,8 @@ def suggestions(jpeg,roster=None):
             if any(abs(a-u)<.6*max(e,c) and abs(b-v)<.88*max(f,d)
                     for a,b,e,f in (center(g['box']) for g in found)):continue
             found.append(dict(side=side,box=box,source='color'))
+    if with_banner:
+        return dict(bumpers=found,roster=detected)
     return found
 
 class Robot:
