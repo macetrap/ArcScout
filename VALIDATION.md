@@ -26,9 +26,21 @@ In 11 short development clips the app matched **248 of 279 apparent launches** a
 
 **Starting from automatic suggestions.** A separate test used the same 11 clips and selected the suggestion matching the known target team, with no hand-drawn starting boxes. The app suggested the target in **9 of 11** clips. It matched **215 of 238** apparent launches in those nine, with 236 predictions and **90.7% launch F1**. The second 424 clip and the 3173 clip still needed manual setup. Counting all 41 releases from those two clips as missed reduces recall to **77.1%** and F1 to **83.5%**. The test used known starts and selected one team per clip. It does not measure unattended six-robot performance. A shadowed bumper on 424 in the first burst matched only one launch before using the full robot outline and nine afterward.
 
-**Scoreboard reader.** All six suggested numbers agreed with the visible roster on five Rochester lineups at each of four frame widths (1920, 1280, 960 and 768 pixels). Five crops with the banner removed, six generated clips and the Michigan clip produced no roster. These checks repeat one broadcast design. Other graphics, crops and camera angles may require manual entry. The scoreboard helps identify teams. It supplies no shot counts.
+**Tracking all numbered suggestions together.** In a follow-up on the same build, the app tracked every named suggestion with an available HUB in each view, from one to five robots. Only the target team's launches were labeled. The target matched 213 times out of 234 predictions and 238 labels in the nine usable clips. Counting both failed starts as missed gives 83.0% F1 and 76.3% recall across 11 clips. Results depend on timing tolerance and manual labels.
 
-**Individual outcomes remain under-tested.** Only nine outcomes were labeled across these clips, including five apparent entries for 3173. The app matched four of those five as made. Scouting a full match still requires reviewing close calls and unknowns.
+| Starting positions | Clips | At 34 ms | At 17 ms |
+| --- | ---: | ---: | ---: |
+| Hand marked | 11 | 91.34% | 67.77% |
+| Suggested target only | 9 | 90.72% | 68.78% |
+| Suggested target, counting both failed starts | 11 | 83.50% | 63.30% |
+| All numbered suggestions | 9 | 90.25% | 67.80% |
+| All numbered suggestions, counting both failed starts | 11 | 83.04% | 62.38% |
+
+These are launch F1 scores. A frame lasts about 33.4 ms at 29.97 fps. The smaller tolerance usually requires agreement on the exact frame. A one-frame difference in the choice of release point can change the score. The [archived timestamps](benchmarks/launches-v0.3.0.json) use seconds relative to each clip start. Each row has a reference list, three sets of predicted times for the target team and, when available, the list of teams tracked together. A null prediction list indicates no suggestion for that target. From the source checkout run `python benchmarks/score_launches.py` or `python benchmarks/score_launches.py --ms 17` to recalculate scores without media or optional models. This replays the comparison only.
+
+**Scoreboard reader.** All six suggested numbers agreed with the visible roster on five Rochester lineups at each of four frame widths (1920, 1280, 960 and 768 pixels). A stability check at seven nearby times per lineup and two frame widths (1920 and 768 pixels) returned the expected lineup in all 70 checks. Five crops with the banner removed, six generated clips and the Michigan clip produced no roster. These checks repeat one broadcast design. Other graphics, crops and camera angles may require manual entry. The scoreboard helps identify teams. It supplies no shot counts.
+
+**Individual outcomes remain under-tested.** In the hand-started runs, the four labeled outcomes for 858 matched (three made, one missed). Of five apparent entries for 3173, four matched as made and one was unknown. Those nine visible outcomes include only one miss. They cannot establish the make rate or overall outcome accuracy. Scouting a full match still requires reviewing close calls and unknowns.
 
 **Distant FUEL and field landmarks.** Seven of the same clips were re-encoded at each of two smaller widths. All 14 views had zero decoded tags at setup. The landmark model located the target opening in all 14. Launch F1 was 93.1% at 768 pixels wide and 87.8% at 512 pixels wide. The most difficult 512-pixel example scored 59.3% for team 1405. These repeated clips describe sensitivity to scale and compression.
 
